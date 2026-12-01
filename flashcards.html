@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Learning App</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background: linear-gradient(135deg,#141e30,#243b55);
+  color: white;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.container {
+  max-width: 500px;
+  margin: auto;
+}
+
+header {
+  text-align: center;
+  padding: 25px 0;
+}
+
+header h1 {
+  color: #63e6be;
+  margin-bottom: 10px;
+}
+
+header p {
+  color: #ccc;
+}
+
+.progress {
+  background: #ffffff30;
+  height: 8px;
+  border-radius: 10px;
+  margin: 20px 0;
+  overflow: hidden;
+}
+
+#progressBar {
+  background: #63e6be;
+  width: 0%;
+  height: 100%;
+  transition: .3s;
+}
+
+.counter {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.card {
+  background: white;
+  color: #222;
+  border-radius: 20px;
+  min-height: 260px;
+  padding: 30px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 10px 30px #0005;
+}
+
+.card small {
+  color: #777;
+  margin-bottom: 20px;
+}
+
+.card h2 {
+  font-size: 24px;
+  line-height: 1.4;
+}
+
+.hint {
+  margin-top: 20px;
+  color: #888;
+  font-size: 13px;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+button {
+  border: none;
+  padding: 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  flex: 1;
+  font-size: 14px;
+}
+
+.primary {
+  background: #63e6be;
+  color: #102b2b;
+}
+
+.secondary {
+  background: #ffffff25;
+  color: white;
+}
+
+.form {
+  background: #ffffff12;
+  padding: 20px;
+  border-radius: 15px;
+  margin-top: 25px;
+}
+
+.form h3 {
+  margin-bottom: 15px;
+  color: #63e6be;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 13px;
+  margin-bottom: 12px;
+  border: none;
+  border-radius: 8px;
+  outline: none;
+  font-size: 15px;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+#message {
+  text-align: center;
+  color: #63e6be;
+  margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <h1>📚 FlashLearn</h1>
+  <p>Learn smarter, remember better!</p>
+</header>
+
+<div class="counter" id="counter">Card 1 of 5</div>
+
+<div class="progress">
+  <div id="progressBar"></div>
+</div>
+
+<div class="card" onclick="flipCard()">
+  <small id="label">QUESTION</small>
+  <h2 id="content">What is HTML?</h2>
+  <p class="hint">Tap card to reveal answer</p>
+</div>
+
+<div class="buttons">
+  <button class="secondary" onclick="previousCard()">← Previous</button>
+  <button class="primary" onclick="flipCard()">Flip Card</button>
+  <button class="secondary" onclick="nextCard()">Next →</button>
+</div>
+
+<div class="buttons">
+  <button class="secondary" onclick="shuffleCards()">🔀 Shuffle</button>
+  <button class="primary" onclick="markKnown()">✓ I Know This</button>
+</div>
+
+<div class="form">
+  <h3>➕ Add New Flashcard</h3>
+  <input id="question" placeholder="Enter your question">
+  <textarea id="answer" placeholder="Enter your answer"></textarea>
+  <button class="primary" onclick="addCard()">Add Flashcard</button>
+  <p id="message"></p>
+</div>
+
+</div>
+
+<script>
+let cards = [
+  {q:"What is HTML?",a:"HTML stands for HyperText Markup Language."},
+  {q:"What is CSS?",a:"CSS is used to style web pages."},
+  {q:"What is JavaScript?",a:"JavaScript is a programming language used to make websites interactive."},
+  {q:"What is Flutter?",a:"Flutter is Google's UI toolkit for building cross-platform apps."},
+  {q:"What is Python?",a:"Python is a high-level programming language."}
+];
+
+let current = 0;
+let flipped = false;
+let known = [];
+
+function saveData() {
+  localStorage.setItem("flashcards", JSON.stringify(cards));
+  localStorage.setItem("known", JSON.stringify(known));
+}
+
+function loadData() {
+  try {
+    const savedCards = JSON.parse(localStorage.getItem("flashcards"));
+    const savedKnown = JSON.parse(localStorage.getItem("known"));
+    if (Array.isArray(savedCards)) cards = savedCards;
+    if (Array.isArray(savedKnown)) known = savedKnown;
+  } catch(e) {
+    console.log("Could not load saved cards");
+  }
+}
+
+function displayCard() {
+  if (!cards.length) {
+    document.getElementById("content").innerText = "No flashcards available";
+    document.getElementById("label").innerText = "EMPTY";
+    document.getElementById("counter").innerText = "0 Cards";
+    document.getElementById("progressBar").style.width = "0%";
+    return;
+  }
+
+  flipped = false;
+  document.getElementById("label").innerText = "QUESTION";
+  document.getElementById("content").innerText = cards[current].q;
+  document.getElementById("counter").innerText =
+    `Card ${current+1} of ${cards.length}`;
+
+  document.getElementById("progressBar").style.width =
+    ((current+1)/cards.length*100)+"%";
+}
+
+function flipCard() {
+  if (!cards.length) return;
+  flipped = !flipped;
+  document.getElementById("label").innerText =
+    flipped ? "ANSWER" : "QUESTION";
+  document.getElementById("content").innerText =
+    flipped ? cards[current].a : cards[current].q;
+}
+
+function nextCard() {
+  if (!cards.length) return;
+  current = (current+1)%cards.length;
+  displayCard();
+}
+
+function previousCard() {
+  if (!cards.length) return;
+  current = (current-1+cards.length)%cards.length;
+  displayCard();
+}
+
+function addCard() {
+  let q = document.getElementById("question").value.trim();
+  let a = document.getElementById("answer").value.trim();
+
+  if (!q || !a) {
+    alert("Please enter both question and answer!");
+    return;
+  }
+
+  cards.push({q,a});
+  saveData();
+
+  current = cards.length-1;
+  document.getElementById("question").value = "";
+  document.getElementById("answer").value = "";
+  document.getElementById("message").innerText =
+    "Flashcard added successfully!";
+
+  displayCard();
+}
+
+function shuffleCards() {
+  cards.sort(() => Math.random() - 0.5);
+  current = 0;
+  saveData();
+  displayCard();
+}
+
+function markKnown() {
+  if (!cards.length) return;
+  const question = cards[current].q;
+  if (!known.includes(question)) known.push(question);
+  saveData();
+  document.getElementById("message").innerText =
+    "Great! You learned this card.";
+  nextCard();
+}
+
+loadData();
+displayCard();
+</script>
+
+</body>
+</html>
